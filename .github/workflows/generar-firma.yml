@@ -1,0 +1,46 @@
+name: Generar firma permanente BeerToo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generar-firma:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generar firma
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          keytool -genkeypair \
+            -keystore beertoo.jks \
+            -storetype JKS \
+            -storepass:env STORE_PASSWORD \
+            -keypass:env KEY_PASSWORD \
+            -alias "$KEY_ALIAS" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=BeerToo, O=BeerToo, C=UY"
+
+          base64 -w 0 beertoo.jks > ANDROID_KEYSTORE_BASE64.txt
+
+      - name: Guardar firma
+        uses: actions/upload-artifact@v4
+        with:
+          name: BeerToo-Firma-Privada
+          path: |
+            beertoo.jks
+            ANDROID_KEYSTORE_BASE64.txt
+          retention-days: 1
