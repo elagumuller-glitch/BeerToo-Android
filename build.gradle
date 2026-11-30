@@ -1,16 +1,4 @@
-plugins { id 'com.android.application'; id 'com.google.gms.google-services' }
-android {
- namespace 'com.mercadobeertoo.app'
- compileSdk 35
- defaultConfig { applicationId 'com.mercadobeertoo.app'; minSdk 23; targetSdk 34; versionCode 5; versionName '1.4' }
- signingConfigs {
-  release {
-   storeFile file(System.getenv('KEYSTORE_PATH') ?: 'beertoo.jks')
-   storePassword System.getenv('STORE_PASSWORD')
-   keyAlias System.getenv('KEY_ALIAS')
-   keyPassword System.getenv('KEY_PASSWORD')
-  }
- }
- buildTypes { release { signingConfig signingConfigs.release } }
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+    id 'com.google.gms.google-services' version '4.4.2' apply false
 }
-dependencies { implementation platform('com.google.firebase:firebase-bom:33.7.0'); implementation 'com.google.firebase:firebase-messaging' }
