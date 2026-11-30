@@ -2,7 +2,7 @@ plugins { id 'com.android.application'; id 'com.google.gms.google-services' }
 android {
  namespace 'com.mercadobeertoo.app'
  compileSdk 35
- defaultConfig { applicationId 'com.mercadobeertoo.app'; minSdk 23; targetSdk 34; versionCode 5; versionName '1.4' }
+ defaultConfig { applicationId 'com.mercadobeertoo.app'; minSdk 23; targetSdk 34; versionCode 6; versionName '1.5' }
  signingConfigs {
   release {
    storeFile file(System.getenv('KEYSTORE_PATH') ?: 'beertoo.jks')
