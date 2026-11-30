@@ -2,6 +2,6 @@ plugins { id 'com.android.application'; id 'com.google.gms.google-services' }
 android {
  namespace 'com.mercadobeertoo.app'
  compileSdk 35
- defaultConfig { applicationId 'com.mercadobeertoo.app'; minSdk 23; targetSdk 34; versionCode 2; versionName '1.1' }
+ defaultConfig { applicationId 'com.mercadobeertoo.app'; minSdk 23; targetSdk 34; versionCode 3; versionName '1.2' }
 }
 dependencies { implementation platform('com.google.firebase:firebase-bom:33.7.0'); implementation 'com.google.firebase:firebase-messaging' }
