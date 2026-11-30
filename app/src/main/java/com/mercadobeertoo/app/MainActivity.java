@@ -3,6 +3,7 @@ import android.app.*;import android.os.*;import android.content.*;import android
 public class MainActivity extends Activity {
  String pendingChat=null,pendingRecipient=null; WebView web; ValueCallback<Uri[]> files; GeolocationPermissions.Callback geo; String origin;
  PermissionRequest cameraRequest;
+ SmartUpdate updater;
  static final int CAMERA_PERMISSION=14;
  static final String HOME="https://mercadobeertoo.com/";
  static boolean trusted(Uri u){return "https".equals(u.getScheme()) && ("mercadobeertoo.com".equals(u.getHost())||"www.mercadobeertoo.com".equals(u.getHost()));}
@@ -18,15 +19,16 @@ public class MainActivity extends Activity {
  });}
  @Override public void onPermissionRequestCanceled(PermissionRequest request){runOnUiThread(()->{if(cameraRequest==request)cameraRequest=null;});}
  @Override public void onGeolocationPermissionsShowPrompt(String o,GeolocationPermissions.Callback c){if(!trusted(Uri.parse(o))){c.invoke(o,false,false);return;} if(checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED){c.invoke(o,true,false);return;}geo=c;origin=o;requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION},13);}});
+ updater=new SmartUpdate(this);
  readPush(getIntent());web.loadUrl(HOME);if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},11);
  FirebaseMessaging.getInstance().getToken().addOnSuccessListener(t->{getSharedPreferences("push",0).edit().putString("token",t).apply();deliver();});
  }
  void readPush(Intent i){if(i==null)return;String r=i.getStringExtra("recipient"),c=i.getStringExtra("chat");if(r!=null&&r.matches("[0-9]{1,20}")&&c!=null&&c.matches("[a-zA-Z0-9_-]{0,80}")){pendingRecipient=r;pendingChat=c;}}
  void deliver(){if(web==null||web.getUrl()==null||!trusted(Uri.parse(web.getUrl())))return;String t=getSharedPreferences("push",0).getString("token","");if(!t.isEmpty())web.evaluateJavascript("window.bt740NativeToken&&window.bt740NativeToken("+org.json.JSONObject.quote(t)+")",null);if(pendingRecipient!=null){String js="window.bt740Open?(window.bt740Open("+org.json.JSONObject.quote(pendingChat)+","+org.json.JSONObject.quote(pendingRecipient)+"),true):false";web.evaluateJavascript(js,result->{if("true".equals(result)){pendingRecipient=null;pendingChat=null;}});}}
  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);readPush(i);deliver();}
- @Override protected void onResume(){super.onResume();if(web!=null)FirebaseMessaging.getInstance().getToken().addOnSuccessListener(t->{getSharedPreferences("push",0).edit().putString("token",t).apply();deliver();});}
+ @Override protected void onResume(){super.onResume();if(updater!=null)updater.resume();if(web!=null)FirebaseMessaging.getInstance().getToken().addOnSuccessListener(t->{getSharedPreferences("push",0).edit().putString("token",t).apply();deliver();});}
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==CAMERA_PERMISSION){PermissionRequest request=cameraRequest;cameraRequest=null;if(request!=null){if(checkSelfPermission(android.Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED && trusted(request.getOrigin()) && web.getUrl()!=null && trusted(Uri.parse(web.getUrl())))request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});else request.deny();}return;}if(r==13&&geo!=null){geo.invoke(origin,checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED,false);geo=null;}}
  @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==12&&files!=null){files.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(c,d));files=null;}}
- @Override protected void onDestroy(){if(cameraRequest!=null){cameraRequest.deny();cameraRequest=null;}super.onDestroy();}
+ @Override protected void onDestroy(){if(cameraRequest!=null){cameraRequest.deny();cameraRequest=null;}if(updater!=null)updater.close();super.onDestroy();}
  @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
 }
