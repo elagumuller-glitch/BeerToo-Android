@@ -33,6 +33,21 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           gradle :app:assembleRelease --no-daemon
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+      - name: Mostrar versión real para publicar
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          BADGING=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")
+          PACKAGE=$(printf '%s\n' "$BADGING" | sed -n '/^package: /p')
+          test -n "$PACKAGE"
+          printf '%s\n' "$PACKAGE"
+          {
+            echo '## Datos reales de la APK para Administración'
+            echo
+            printf '`%s`\n' "$PACKAGE"
+            echo
+            echo 'Ingresá exactamente el versionCode y versionName anteriores al publicar.'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: BeerToo-APK
