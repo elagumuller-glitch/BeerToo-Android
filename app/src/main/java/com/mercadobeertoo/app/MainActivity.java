@@ -53,8 +53,15 @@ public class MainActivity extends Activity {
  void deliver(){if(web==null||web.getUrl()==null||!trusted(Uri.parse(web.getUrl())))return;String t=getSharedPreferences("push",0).getString("token","");if(!t.isEmpty())web.evaluateJavascript("window.bt740NativeToken&&window.bt740NativeToken("+org.json.JSONObject.quote(t)+")",null);if(pendingRecipient!=null){String js="window.bt740Open?(window.bt740Open("+org.json.JSONObject.quote(pendingChat)+","+org.json.JSONObject.quote(pendingRecipient)+"),true):false";web.evaluateJavascript(js,result->{if("true".equals(result)){pendingRecipient=null;pendingChat=null;}});}}
  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);readPush(i);deliver();}
  @Override protected void onResume(){super.onResume();if(updater!=null)updater.resume();if(web!=null)FirebaseMessaging.getInstance().getToken().addOnSuccessListener(t->{getSharedPreferences("push",0).edit().putString("token",t).apply();deliver();});}
- @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==MEDIA_PERMISSION){PermissionRequest request=mediaRequest;mediaRequest=null;if(request!=null)finishMedia(request);return;}if(r==13&&geo!=null){geo.invoke(origin,checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED,false);geo=null;}}
+ @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==MEDIA_PERMISSION){PermissionRequest request=mediaRequest;if(request!=null&&web!=null){web.postDelayed(()->{if(mediaRequest==request){mediaRequest=null;finishMedia(request);}},350);}else mediaRequest=null;return;}if(r==13&&geo!=null){geo.invoke(origin,checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED,false);geo=null;}}
  @Override protected void onActivityResult(int r,int c,Intent d){super.onActivityResult(r,c,d);if(r==12&&files!=null){files.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(c,d));files=null;}}
- @Override protected void onDestroy(){if(mediaRequest!=null){mediaRequest.deny();mediaRequest=null;}if(updater!=null)updater.close();super.onDestroy();}
+ @Override protected void onDestroy(){
+  if(mediaRequest!=null){try{mediaRequest.deny();}catch(Exception ignored){}mediaRequest=null;}
+  if(updater!=null)updater.close();
+  if(files!=null){files.onReceiveValue(null);files=null;}
+  if(geo!=null){geo.invoke(origin,false,false);geo=null;}
+  if(web!=null){WebView old=web;web=null;old.stopLoading();if(old.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)old.getParent()).removeView(old);old.removeAllViews();old.destroy();}
+  super.onDestroy();
+ }
  @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
 }
