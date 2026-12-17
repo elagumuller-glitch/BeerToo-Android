@@ -34,12 +34,18 @@ jobs:
           gradle :app:assembleRelease --no-daemon
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
       - name: Mostrar versión real para publicar
+        id: apk_info
         run: |
           set -euo pipefail
           APK=app/build/outputs/apk/release/app-release.apk
           BADGING=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")
           PACKAGE=$(printf '%s\n' "$BADGING" | sed -n '/^package: /p')
           test -n "$PACKAGE"
+          CODE=$(printf '%s\n' "$PACKAGE" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+          VERSION=$(printf '%s\n' "$PACKAGE" | sed -n "s/.*versionName='\([0-9.]*\)'.*/\1/p")
+          test -n "$CODE" && test -n "$VERSION"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           printf '%s\n' "$PACKAGE"
           {
             echo '## Datos reales de la APK para Administración'
@@ -50,6 +56,6 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: BeerToo-APK
+          name: BeerToo-APK-${{ steps.apk_info.outputs.version }}-c${{ steps.apk_info.outputs.code }}
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
